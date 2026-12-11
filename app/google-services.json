@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "201010429055",
+    "project_id": "recipemateai",
+    "storage_bucket": "recipemateai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:201010429055:android:0050eecb6cee7a846f134a",
+        "android_client_info": {
+          "package_name": "com.recipemate.ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAD4kwtUAIsZhBXbiMEciqNQ9qUAS5gceU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

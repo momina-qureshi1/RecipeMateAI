@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <TextView
+            android:id="@+id/backButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="← Back"
+            android:textColor="@color/dark_green"
+            android:textSize="16sp"
+            android:padding="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Grocery List"
+            android:textColor="@color/dark_green"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:layout_marginTop="15dp" />
+
+        <TextView
+            android:id="@+id/groceryCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 items"
+            android:textColor="@color/text_gray"
+            android:textSize="14sp"
+            android:layout_marginTop="6dp" />
+
+        <Button
+            android:id="@+id/addGroceryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="+ Add Grocery Item"
+            android:layout_marginTop="22dp"
+            android:backgroundTint="@color/sage"
+            android:textColor="@color/white" />
+
+        <TextView
+            android:id="@+id/emptyGrocery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Your grocery list is empty.\nAdd items to get started!"
+            android:textAlignment="center"
+            android:textColor="@color/text_gray"
+            android:textSize="15sp"
+            android:padding="30dp" />
+
+        <LinearLayout
+            android:id="@+id/groceryContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="15dp" />
+
+    </LinearLayout>
+</ScrollView>

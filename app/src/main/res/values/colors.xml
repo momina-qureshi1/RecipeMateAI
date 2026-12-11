@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#FAF8F2</color>
+    <color name="sage">#71866A</color>
+    <color name="dark_green">#344936</color>
+    <color name="orange">#E9A15B</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_dark">#282D27</color>
+    <color name="text_gray">#858A80</color>
+    <color name="light_sage">#E9EFE5</color>
+</resources>
