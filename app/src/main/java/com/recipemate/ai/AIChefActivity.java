@@ -1,6 +1,7 @@
 package com.recipemate.ai;
 
 import android.content.Context;
+import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -28,6 +29,9 @@ import com.google.firebase.appcheck.FirebaseAppCheck;
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory;
 import com.google.mediapipe.tasks.genai.llminference.LlmInference;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,7 +42,7 @@ public class AIChefActivity extends AppCompatActivity {
     private static final String BUTTON_TEXT = "Generate My Recipe ✨";
 
     private EditText ingredientsInput;
-    private Button generateButton, saveFavoriteButton;
+    private Button generateButton, saveFavoriteButton, usePantryButton, shareButton;
     private TextView recipeResult, loadingText;
 
     private GenerativeModelFutures model;
@@ -58,7 +62,11 @@ public class AIChefActivity extends AppCompatActivity {
         recipeResult = findViewById(R.id.recipeResult);
         loadingText = findViewById(R.id.loadingText);
         saveFavoriteButton = findViewById(R.id.saveFavoriteButton);
+        usePantryButton = findViewById(R.id.usePantryButton);
+        shareButton = findViewById(R.id.shareButton);
+
         saveFavoriteButton.setVisibility(View.GONE);
+        shareButton.setVisibility(View.GONE);
 
         saveFavoriteButton.setOnClickListener(view -> {
             if (!latestRecipe.isEmpty()) {
@@ -67,6 +75,17 @@ public class AIChefActivity extends AppCompatActivity {
                         "Recipe saved to Favorites!", Toast.LENGTH_SHORT).show();
             }
         });
+
+        shareButton.setOnClickListener(v -> {
+            if (!latestRecipe.isEmpty()) {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_TEXT, latestRecipe);
+                startActivity(Intent.createChooser(share, "Share recipe"));
+            }
+        });
+
+        usePantryButton.setOnClickListener(v -> fillFromPantry());
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
@@ -80,6 +99,32 @@ public class AIChefActivity extends AppCompatActivity {
         model = GenerativeModelFutures.from(ai);
 
         generateButton.setOnClickListener(v -> generateRecipe());
+    }
+
+    // ---------- Pantry ----------
+
+    private void fillFromPantry() {
+        try {
+            String saved = getSharedPreferences("RecipeMatePantry", MODE_PRIVATE)
+                    .getString("ingredients", "[]");
+            JSONArray arr = new JSONArray(saved);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.getJSONObject(i);
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(item.getString("name"));
+            }
+            if (sb.length() == 0) {
+                Toast.makeText(this, "Your pantry is empty. Add ingredients first.",
+                        Toast.LENGTH_LONG).show();
+            } else {
+                ingredientsInput.setText(sb.toString());
+                ingredientsInput.setError(null);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not read your pantry.",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ---------- Main entry ----------
@@ -146,7 +191,6 @@ public class AIChefActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Throwable error) {
-                // If online AI fails (quota, overload) and the local model exists, use it.
                 if (localModelFile().exists()) {
                     loadingText.setText("Online AI unavailable. Switching to offline AI...");
                     generateOffline(ingredients);
@@ -235,6 +279,7 @@ public class AIChefActivity extends AppCompatActivity {
             recipeResult.setText(answer);
             recipeResult.setVisibility(View.VISIBLE);
             saveFavoriteButton.setVisibility(View.VISIBLE);
+            shareButton.setVisibility(View.VISIBLE);
         } else {
             Toast.makeText(this, "No recipe was generated. Try again.",
                     Toast.LENGTH_LONG).show();

@@ -48,13 +48,22 @@
             android:layout_marginTop="25dp"/>
 
         <Button
+            android:id="@+id/usePantryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🥗 Use my pantry ingredients"
+            android:textColor="@color/dark_green"
+            android:backgroundTint="@color/light_sage"
+            android:layout_marginTop="12dp"/>
+
+        <Button
             android:id="@+id/generateButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Generate My Recipe ✨"
             android:textColor="@color/white"
             android:backgroundTint="@color/sage"
-            android:layout_marginTop="18dp"/>
+            android:layout_marginTop="10dp"/>
 
         <TextView
             android:id="@+id/loadingText"
@@ -89,6 +98,15 @@
             android:backgroundTint="@color/sage"
             android:textColor="@color/white"/>
 
+        <Button
+            android:id="@+id/shareButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Share recipe"
+            android:visibility="gone"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/orange"
+            android:textColor="@color/white"/>
 
     </LinearLayout>
 </ScrollView>
