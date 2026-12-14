@@ -55,6 +55,7 @@ public class PlannerActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_planner);
+        EdgeFix.apply(this);
 
         mealNameInput = findViewById(R.id.mealNameInput);
         dateButton = findViewById(R.id.dateButton);

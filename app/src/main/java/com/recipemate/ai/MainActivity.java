@@ -17,6 +17,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        EdgeFix.apply(this);
 
         // Feature cards
         findViewById(R.id.aiChefButton).setOnClickListener(v -> open(AIChefActivity.class));

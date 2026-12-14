@@ -30,6 +30,7 @@ public class GroceryActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_grocery);
+        EdgeFix.apply(this);
 
         groceryContainer = findViewById(R.id.groceryContainer);
         emptyGrocery = findViewById(R.id.emptyGrocery);

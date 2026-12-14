@@ -56,6 +56,7 @@ public class AIChefActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ai_chef);
+        EdgeFix.apply(this);
 
         ingredientsInput = findViewById(R.id.ingredientsInput);
         generateButton = findViewById(R.id.generateButton);

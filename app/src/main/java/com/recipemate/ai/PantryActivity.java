@@ -29,6 +29,7 @@ public class PantryActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_pantry);
+        EdgeFix.apply(this);
 
         pantryContainer = findViewById(R.id.pantryContainer);
         emptyPantry = findViewById(R.id.emptyPantry);
