@@ -6,8 +6,11 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -33,6 +36,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -42,7 +46,9 @@ public class AIChefActivity extends AppCompatActivity {
     private static final String BUTTON_TEXT = "Generate My Recipe ✨";
 
     private EditText ingredientsInput;
-    private Button generateButton, saveFavoriteButton, usePantryButton, shareButton;
+    private Button generateButton, saveFavoriteButton, usePantryButton,
+            shareButton, speakButton;
+    private CheckBox prefVegetarian, prefSpicy, prefQuick, prefHealthy;
     private TextView recipeResult, loadingText;
 
     private GenerativeModelFutures model;
@@ -51,6 +57,10 @@ public class AIChefActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Object llmLock = new Object();
     private LlmInference llm;
+
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private boolean speaking = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,9 +75,15 @@ public class AIChefActivity extends AppCompatActivity {
         saveFavoriteButton = findViewById(R.id.saveFavoriteButton);
         usePantryButton = findViewById(R.id.usePantryButton);
         shareButton = findViewById(R.id.shareButton);
+        speakButton = findViewById(R.id.speakButton);
+        prefVegetarian = findViewById(R.id.prefVegetarian);
+        prefSpicy = findViewById(R.id.prefSpicy);
+        prefQuick = findViewById(R.id.prefQuick);
+        prefHealthy = findViewById(R.id.prefHealthy);
 
         saveFavoriteButton.setVisibility(View.GONE);
         shareButton.setVisibility(View.GONE);
+        speakButton.setVisibility(View.GONE);
 
         saveFavoriteButton.setOnClickListener(view -> {
             if (!latestRecipe.isEmpty()) {
@@ -86,9 +102,12 @@ public class AIChefActivity extends AppCompatActivity {
             }
         });
 
+        speakButton.setOnClickListener(v -> toggleSpeech());
         usePantryButton.setOnClickListener(v -> fillFromPantry());
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
+
+        setupSpeech();
 
         FirebaseApp.initializeApp(this);
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
@@ -100,6 +119,75 @@ public class AIChefActivity extends AppCompatActivity {
         model = GenerativeModelFutures.from(ai);
 
         generateButton.setOnClickListener(v -> generateRecipe());
+    }
+
+    // ---------- Text to speech ----------
+
+    private void setupSpeech() {
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int result = tts.setLanguage(Locale.US);
+                ttsReady = result != TextToSpeech.LANG_MISSING_DATA
+                        && result != TextToSpeech.LANG_NOT_SUPPORTED;
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) { }
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        runOnUiThread(() -> setSpeaking(false));
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        runOnUiThread(() -> setSpeaking(false));
+                    }
+                });
+            }
+        });
+    }
+
+    private void toggleSpeech() {
+        if (!ttsReady) {
+            Toast.makeText(this, "Voice is not available on this phone.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (speaking) {
+            stopSpeech();
+            return;
+        }
+        if (latestRecipe.isEmpty()) return;
+
+        String text = latestRecipe.replaceAll("[*#_`]", "");
+        int max = TextToSpeech.getMaxSpeechInputLength();
+        if (text.length() > max) text = text.substring(0, max);
+
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "recipe");
+        setSpeaking(true);
+    }
+
+    private void stopSpeech() {
+        if (tts != null) tts.stop();
+        setSpeaking(false);
+    }
+
+    private void setSpeaking(boolean value) {
+        speaking = value;
+        speakButton.setText(value ? "⏹ Stop reading" : "🔊 Read aloud");
+    }
+
+    // ---------- Preferences ----------
+
+    private String buildPreferences() {
+        StringBuilder sb = new StringBuilder();
+        if (prefVegetarian.isChecked()) sb.append("vegetarian (no meat, no fish), ");
+        if (prefSpicy.isChecked()) sb.append("spicy, ");
+        if (prefQuick.isChecked()) sb.append("ready in under 20 minutes, ");
+        if (prefHealthy.isChecked()) sb.append("healthy and low in oil and sugar, ");
+        if (sb.length() == 0) return "";
+        sb.setLength(sb.length() - 2);
+        return " The recipe must be: " + sb + ".";
     }
 
     // ---------- Pantry ----------
@@ -137,6 +225,7 @@ public class AIChefActivity extends AppCompatActivity {
             return;
         }
 
+        stopSpeech();
         generateButton.setEnabled(false);
         generateButton.setText("Generating...");
         recipeResult.setVisibility(View.GONE);
@@ -168,7 +257,7 @@ public class AIChefActivity extends AppCompatActivity {
         String prompt =
                 "You are RecipeMate AI, a helpful cooking assistant. " +
                         "Create one practical recipe using these ingredients: "
-                        + ingredients + ". " +
+                        + ingredients + "." + buildPreferences() + " " +
                         "You may suggest a few common additional ingredients. " +
                         "Give the response in this format:\n\n" +
                         "RECIPE NAME\n\n" +
@@ -226,7 +315,8 @@ public class AIChefActivity extends AppCompatActivity {
 
         String prompt =
                 "You are a cooking assistant. Create one simple recipe using: "
-                        + ingredients + ". Use exactly this format:\n"
+                        + ingredients + "." + buildPreferences()
+                        + " Use exactly this format:\n"
                         + "RECIPE NAME\n"
                         + "Preparation Time:\n"
                         + "Cooking Time:\n"
@@ -279,6 +369,7 @@ public class AIChefActivity extends AppCompatActivity {
             latestRecipe = answer;
             recipeResult.setText(answer);
             recipeResult.setVisibility(View.VISIBLE);
+            speakButton.setVisibility(View.VISIBLE);
             saveFavoriteButton.setVisibility(View.VISIBLE);
             shareButton.setVisibility(View.VISIBLE);
         } else {
@@ -288,8 +379,18 @@ public class AIChefActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        stopSpeech();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
         executor.shutdown();
         try {
             if (llm != null) llm.close();

@@ -47,6 +47,63 @@
             android:inputType="textMultiLine"
             android:layout_marginTop="25dp"/>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Preferences"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/dark_green"
+            android:layout_marginTop="14dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/prefVegetarian"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Vegetarian"
+                android:textColor="@color/dark_green"
+                android:buttonTint="@color/sage"/>
+
+            <CheckBox
+                android:id="@+id/prefSpicy"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Spicy"
+                android:textColor="@color/dark_green"
+                android:buttonTint="@color/sage"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/prefQuick"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Quick (under 20 min)"
+                android:textColor="@color/dark_green"
+                android:buttonTint="@color/sage"/>
+
+            <CheckBox
+                android:id="@+id/prefHealthy"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Healthy"
+                android:textColor="@color/dark_green"
+                android:buttonTint="@color/sage"/>
+        </LinearLayout>
+
         <Button
             android:id="@+id/usePantryButton"
             android:layout_width="match_parent"
@@ -89,12 +146,22 @@
             android:visibility="gone"/>
 
         <Button
+            android:id="@+id/speakButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔊 Read aloud"
+            android:visibility="gone"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/dark_green"
+            android:textColor="@color/white"/>
+
+        <Button
             android:id="@+id/saveFavoriteButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="♥ Save to Favorites"
             android:visibility="gone"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:backgroundTint="@color/sage"
             android:textColor="@color/white"/>
 
