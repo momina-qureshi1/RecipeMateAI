@@ -57,7 +57,7 @@ public class AIChefActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Object llmLock = new Object();
     private LlmInference llm;
-
+    private final java.util.List<String> expiringNames = new java.util.ArrayList<>();
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private boolean speaking = false;
@@ -104,7 +104,7 @@ public class AIChefActivity extends AppCompatActivity {
         });
 
         speakButton.setOnClickListener(v -> toggleSpeech());
-        usePantryButton.setOnClickListener(v -> fillFromPantry());
+        usePantryButton.setOnClickListener(v -> fillFromPantrySmart());
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
@@ -181,6 +181,101 @@ public class AIChefActivity extends AppCompatActivity {
     // ---------- Preferences ----------
 
     private String buildPreferences() {
+        return buildPreferencesBase() + expiringNote();
+    }
+
+    private String expiringNote() {
+        String typed = ingredientsInput.getText().toString().toLowerCase();
+        StringBuilder sb = new StringBuilder();
+        for (String n : expiringNames) {
+            if (typed.contains(n.toLowerCase())) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(n);
+            }
+        }
+        if (sb.length() == 0) return "";
+        return " Use up these ingredients first because they expire soon: " + sb + ".";
+    }
+
+    private long daysLeft(String date) {
+        try {
+            java.util.Date exp = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date);
+            java.util.Calendar t = java.util.Calendar.getInstance();
+            t.set(java.util.Calendar.HOUR_OF_DAY, 0);
+            t.set(java.util.Calendar.MINUTE, 0);
+            t.set(java.util.Calendar.SECOND, 0);
+            t.set(java.util.Calendar.MILLISECOND, 0);
+            return Math.round((exp.getTime() - t.getTimeInMillis()) / 86400000.0);
+        } catch (Exception e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private void fillFromPantrySmart() {
+        expiringNames.clear();
+        try {
+            String saved = getSharedPreferences("RecipeMatePantry", MODE_PRIVATE)
+                    .getString("ingredients", "[]");
+            JSONArray arr = new JSONArray(saved);
+
+            java.util.List<String> soon = new java.util.ArrayList<>();
+            java.util.List<String> normal = new java.util.ArrayList<>();
+            int expired = 0;
+
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.getJSONObject(i);
+                String name = item.getString("name");
+                String exp = item.optString("expiry", "");
+
+                if (!exp.isEmpty()) {
+                    long d = daysLeft(exp);
+                    if (d < 0) {
+                        expired++;
+                        continue;
+                    }
+                    if (d <= 3) {
+                        soon.add(name);
+                        expiringNames.add(name);
+                        continue;
+                    }
+                }
+                normal.add(name);
+            }
+
+            StringBuilder sb = new StringBuilder();
+            for (String n : soon) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(n);
+            }
+            for (String n : normal) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(n);
+            }
+
+            if (sb.length() == 0) {
+                Toast.makeText(this, expired > 0
+                                ? "Only expired items found. Please update your pantry."
+                                : "Your pantry is empty. Add ingredients first.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            ingredientsInput.setText(sb.toString());
+            ingredientsInput.setError(null);
+
+            String msg = soon.isEmpty()
+                    ? "Pantry ingredients added."
+                    : "Expiring soon placed first: " + soon.size() + " item(s).";
+            if (expired > 0) msg += " Skipped " + expired + " expired item(s).";
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not read your pantry.",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String buildPreferencesBase() {
         StringBuilder sb = new StringBuilder();
         if (prefVegetarian.isChecked()) sb.append("vegetarian (no meat, no fish), ");
         if (prefSpicy.isChecked()) sb.append("spicy, ");
