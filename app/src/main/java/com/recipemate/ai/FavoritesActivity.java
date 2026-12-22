@@ -1,7 +1,10 @@
 package com.recipemate.ai;
 
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -12,6 +15,9 @@ import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.Calendar;
+import java.util.Locale;
 
 public class FavoritesActivity extends AppCompatActivity {
 
@@ -95,6 +101,58 @@ public class FavoritesActivity extends AppCompatActivity {
         }
     }
 
+    // ---------- Recipe title ----------
+
+    private String titleOf(String recipe) {
+        for (String line : recipe.split("\n")) {
+            String t = line.replaceAll("[*#_`]", "").trim();
+            if (!t.isEmpty()) {
+                return t.length() > 60 ? t.substring(0, 60) : t;
+            }
+        }
+        return "Saved recipe";
+    }
+
+    // ---------- Plan this meal ----------
+
+    private void planMeal(String recipeText) {
+        Calendar c = Calendar.getInstance();
+        new DatePickerDialog(this, (view, y, m, d) -> {
+            final String date = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
+            final String[] types = {"Breakfast", "Lunch", "Dinner", "Snack"};
+            new AlertDialog.Builder(this)
+                    .setTitle("Meal type")
+                    .setItems(types, (dialog, which) ->
+                            addToPlanner(titleOf(recipeText), date, types[which]))
+                    .show();
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
+                c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void addToPlanner(String name, String date, String type) {
+        try {
+            SharedPreferences sp = getSharedPreferences("RecipeMatePlanner", MODE_PRIVATE);
+            JSONArray arr = new JSONArray(sp.getString("meals", "[]"));
+
+            JSONObject o = new JSONObject();
+            o.put("name", name);
+            o.put("date", date);
+            o.put("type", type);
+            arr.put(o);
+
+            sp.edit().putString("meals", arr.toString()).apply();
+            CloudSync.push("planner", arr.toString());
+
+            Toast.makeText(this, "Added to Planner: " + type + " on " + date,
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not add to Planner",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---------- Delete ----------
+
     private void deleteFavorite(int position) {
         new AlertDialog.Builder(this)
                 .setTitle("Remove Favorite")
@@ -110,6 +168,8 @@ public class FavoritesActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ---------- Display ----------
+
     private void displayFavorites() {
 
         favoritesContainer.removeAllViews();
@@ -123,7 +183,7 @@ public class FavoritesActivity extends AppCompatActivity {
 
             try {
                 JSONObject item = favorites.getJSONObject(i);
-                String recipeText = item.getString("recipe");
+                final String recipeText = item.getString("recipe");
 
                 if (!filter.isEmpty()
                         && !recipeText.toLowerCase().contains(filter)) {
@@ -137,18 +197,49 @@ public class FavoritesActivity extends AppCompatActivity {
                 card.setBackgroundColor(
                         ContextCompat.getColor(this, R.color.white));
 
-                TextView recipe = new TextView(this);
-                recipe.setText(recipeText);
-                recipe.setTextSize(15);
-                recipe.setTextColor(
+                final String title = titleOf(recipeText);
+
+                TextView titleView = new TextView(this);
+                titleView.setText(title + "  ▾");
+                titleView.setTextSize(17);
+                titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+                titleView.setTextColor(
                         ContextCompat.getColor(this, R.color.dark_green));
+
+                final TextView body = new TextView(this);
+                body.setText(recipeText);
+                body.setTextSize(14);
+                body.setLineSpacing(6, 1);
+                body.setPadding(0, 12, 0, 8);
+                body.setTextColor(
+                        ContextCompat.getColor(this, R.color.text_dark));
+                body.setVisibility(View.GONE);
+
+                titleView.setOnClickListener(v -> {
+                    boolean open = body.getVisibility() == View.VISIBLE;
+                    body.setVisibility(open ? View.GONE : View.VISIBLE);
+                    titleView.setText(title + (open ? "  ▾" : "  ▴"));
+                });
+
+                LinearLayout buttons = new LinearLayout(this);
+                buttons.setOrientation(LinearLayout.HORIZONTAL);
+
+                Button plan = new Button(this);
+                plan.setText("📅 Plan this meal");
+                plan.setAllCaps(false);
+                plan.setOnClickListener(v -> planMeal(recipeText));
 
                 Button remove = new Button(this);
                 remove.setText("Remove ♥");
+                remove.setAllCaps(false);
                 remove.setOnClickListener(v -> deleteFavorite(position));
 
-                card.addView(recipe);
-                card.addView(remove);
+                buttons.addView(plan);
+                buttons.addView(remove);
+
+                card.addView(titleView);
+                card.addView(body);
+                card.addView(buttons);
 
                 LinearLayout.LayoutParams params =
                         new LinearLayout.LayoutParams(

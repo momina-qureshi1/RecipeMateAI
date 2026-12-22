@@ -1,9 +1,10 @@
-
 package com.recipemate.ai;
 
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -15,6 +16,11 @@ import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
 
 public class PantryActivity extends AppCompatActivity {
 
@@ -65,7 +71,28 @@ public class PantryActivity extends AppCompatActivity {
         CloudSync.push("pantry", ingredients.toString());
     }
 
+    // ---------- Expiry helper ----------
+
+    private long daysUntil(String date) {
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            Date exp = f.parse(date);
+            Calendar t = Calendar.getInstance();
+            t.set(Calendar.HOUR_OF_DAY, 0);
+            t.set(Calendar.MINUTE, 0);
+            t.set(Calendar.SECOND, 0);
+            t.set(Calendar.MILLISECOND, 0);
+            return Math.round((exp.getTime() - t.getTimeInMillis()) / 86400000.0);
+        } catch (Exception e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    // ---------- Add / Edit dialog ----------
+
     private void showIngredientDialog(int position) {
+
+        final String[] expiry = {""};
 
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
@@ -79,17 +106,49 @@ public class PantryActivity extends AppCompatActivity {
         quantityInput.setHint("Quantity (e.g. 2 kg, 5 pieces)");
         quantityInput.setSingleLine(true);
 
+        Button expiryButton = new Button(this);
+        expiryButton.setAllCaps(false);
+        expiryButton.setText("Expiry date (optional)");
+
+        Button clearExpiry = new Button(this);
+        clearExpiry.setAllCaps(false);
+        clearExpiry.setText("Clear expiry date");
+        clearExpiry.setVisibility(View.GONE);
+
         form.addView(nameInput);
         form.addView(quantityInput);
+        form.addView(expiryButton);
+        form.addView(clearExpiry);
 
         if (position >= 0) {
             try {
                 JSONObject item = ingredients.getJSONObject(position);
                 nameInput.setText(item.getString("name"));
                 quantityInput.setText(item.getString("quantity"));
+                expiry[0] = item.optString("expiry", "");
+                if (!expiry[0].isEmpty()) {
+                    expiryButton.setText("Expires: " + expiry[0]);
+                    clearExpiry.setVisibility(View.VISIBLE);
+                }
             } catch (Exception ignored) {
             }
         }
+
+        expiryButton.setOnClickListener(v -> {
+            Calendar c = Calendar.getInstance();
+            new DatePickerDialog(this, (view, y, m, d) -> {
+                expiry[0] = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
+                expiryButton.setText("Expires: " + expiry[0]);
+                clearExpiry.setVisibility(View.VISIBLE);
+            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH)).show();
+        });
+
+        clearExpiry.setOnClickListener(v -> {
+            expiry[0] = "";
+            expiryButton.setText("Expiry date (optional)");
+            clearExpiry.setVisibility(View.GONE);
+        });
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(position == -1 ? "Add Ingredient" : "Edit Ingredient")
@@ -119,6 +178,9 @@ public class PantryActivity extends AppCompatActivity {
                             JSONObject item = new JSONObject();
                             item.put("name", name);
                             item.put("quantity", quantity);
+                            if (!expiry[0].isEmpty()) {
+                                item.put("expiry", expiry[0]);
+                            }
 
                             if (position == -1) {
                                 ingredients.put(item);
@@ -160,14 +222,26 @@ public class PantryActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ---------- Display ----------
+
     private void displayIngredients() {
 
         pantryContainer.removeAllViews();
 
         int count = ingredients.length();
 
-        ingredientCount.setText(count + (count == 1
-                ? " ingredient saved" : " ingredients saved"));
+        int soon = 0;
+        for (int i = 0; i < count; i++) {
+            JSONObject it = ingredients.optJSONObject(i);
+            if (it == null) continue;
+            String e = it.optString("expiry", "");
+            if (!e.isEmpty() && daysUntil(e) <= 3) soon++;
+        }
+
+        String countText = count + (count == 1
+                ? " ingredient saved" : " ingredients saved");
+        if (soon > 0) countText += "  •  " + soon + " expiring soon";
+        ingredientCount.setText(countText);
 
         emptyPantry.setVisibility(
                 count == 0 ? TextView.VISIBLE : TextView.GONE);
@@ -213,6 +287,33 @@ public class PantryActivity extends AppCompatActivity {
 
                 details.addView(name);
                 details.addView(quantity);
+
+                String exp = item.optString("expiry", "");
+                if (!exp.isEmpty()) {
+                    long days = daysUntil(exp);
+                    TextView ex = new TextView(this);
+                    ex.setTextSize(12);
+                    ex.setTypeface(null, android.graphics.Typeface.BOLD);
+
+                    if (days < 0) {
+                        ex.setText("⚠ Expired on " + exp);
+                        ex.setTextColor(0xFFB64D43);
+                    } else if (days == 0) {
+                        ex.setText("⚠ Expires today");
+                        ex.setTextColor(0xFFB64D43);
+                    } else if (days <= 3) {
+                        ex.setText("⏳ Expires in " + days
+                                + (days == 1 ? " day" : " days"));
+                        ex.setTextColor(
+                                ContextCompat.getColor(this, R.color.orange));
+                    } else {
+                        ex.setText("Expires " + exp + " (" + days + " days)");
+                        ex.setTextColor(
+                                ContextCompat.getColor(this, R.color.text_gray));
+                        ex.setTypeface(null, android.graphics.Typeface.NORMAL);
+                    }
+                    details.addView(ex);
+                }
 
                 Button edit = new Button(this);
                 edit.setText("Edit");
