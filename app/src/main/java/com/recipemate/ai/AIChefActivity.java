@@ -49,7 +49,7 @@ public class AIChefActivity extends AppCompatActivity {
     private Button generateButton, saveFavoriteButton, usePantryButton,
             shareButton, speakButton;
     private CheckBox prefVegetarian, prefSpicy, prefQuick, prefHealthy;
-    private TextView recipeResult, loadingText;
+    private TextView recipeResult, loadingText, modeBadge;
 
     private GenerativeModelFutures model;
     private String latestRecipe = "";
@@ -72,6 +72,7 @@ public class AIChefActivity extends AppCompatActivity {
         generateButton = findViewById(R.id.generateButton);
         recipeResult = findViewById(R.id.recipeResult);
         loadingText = findViewById(R.id.loadingText);
+        modeBadge = findViewById(R.id.modeBadge);
         saveFavoriteButton = findViewById(R.id.saveFavoriteButton);
         usePantryButton = findViewById(R.id.usePantryButton);
         shareButton = findViewById(R.id.shareButton);
@@ -379,11 +380,30 @@ public class AIChefActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        updateModeBadge();
+    }
+
+    private void updateModeBadge() {
+        boolean online = isOnline();
+        boolean hasLocal = localModelFile().exists();
+        if (online) {
+            modeBadge.setText(hasLocal
+                    ? "🟢 Online: Gemini AI (offline AI ready as backup)"
+                    : "🟢 Online: Gemini AI");
+        } else if (hasLocal) {
+            modeBadge.setText("📴 Offline: on-device AI (Gemma)");
+        } else {
+            modeBadge.setText("📴 Offline: AI model not installed");
+        }
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         stopSpeech();
     }
-
     @Override
     protected void onDestroy() {
         super.onDestroy();

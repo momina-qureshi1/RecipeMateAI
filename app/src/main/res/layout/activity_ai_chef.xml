@@ -18,6 +18,19 @@
             android:textSize="16sp"
             android:textColor="@color/dark_green"
             android:padding="8dp"/>
+        <TextView
+            android:id="@+id/modeBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_card"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="Checking connection..."
+            android:textColor="@color/dark_green"
+            android:textSize="12sp"/>
 
         <TextView
             android:layout_width="wrap_content"
